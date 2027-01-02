@@ -3,6 +3,7 @@ extends Node
 
 const Ride = preload("res://ride.gd")
 const Traffic = preload("res://traffic.gd")
+const BikeModel = preload("res://bike_model.gd")
 const Graphics = preload("res://graphics.gd")
 const OPTIONS := {"steering": ["Tilt", "Touch"], "gearbox": ["Automatic", "Manual"],
 	"sensitivity": ["Low", "Medium", "High"], "invert tilt": ["No", "Yes"], "road": ["Dry", "Wet", "Snow"],
@@ -87,6 +88,7 @@ func start_ride() -> void:
 	ride.exit_requested.connect(end_ride)
 	add_child(ride)
 	ride.add_child(Traffic.new())
+	ride.add_child(BikeModel.new())
 	var graphics := Graphics.new()
 	graphics.level = settings["graphics"]
 	ride.add_child(graphics)
