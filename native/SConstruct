@@ -1,0 +1,7 @@
+env = SConscript("godot-cpp/SConstruct", {"api_version": "4.7"})
+env.Append(CPPPATH=["../sim/include"])
+library = env.SharedLibrary(
+    "../game/bin/libmotoplayer{}{}".format(env["suffix"], env["SHLIBSUFFIX"]),
+    source=["motobike.cpp", "../sim/src/Bike.cpp"],
+)
+Default(library)
