@@ -3,10 +3,11 @@ extends Node
 
 const Ride = preload("res://ride.gd")
 const Traffic = preload("res://traffic.gd")
+const Graphics = preload("res://graphics.gd")
 const OPTIONS := {"steering": ["Tilt", "Touch"], "gearbox": ["Automatic", "Manual"],
 	"sensitivity": ["Low", "Medium", "High"], "invert tilt": ["No", "Yes"], "road": ["Dry", "Wet", "Snow"],
-	"traffic": ["Off", "Low", "Medium", "High"]}
-var settings := {"steering": 0, "gearbox": 0, "sensitivity": 1, "invert tilt": 0, "road": 0, "traffic": 2}
+	"traffic": ["Off", "Low", "Medium", "High"], "graphics": ["Level 0", "Level 1"]}
+var settings := {"steering": 0, "gearbox": 0, "sensitivity": 1, "invert tilt": 0, "road": 0, "traffic": 2, "graphics": 1}
 var ui := CanvasLayer.new()
 var ride: Node3D
 
@@ -29,12 +30,12 @@ func _screen(title: String, rows: Array) -> void:
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(back)
 	var box := VBoxContainer.new()
-	box.position = Vector2(100, 40)
-	box.add_theme_constant_override("separation", 14)
+	box.position = Vector2(100, 30)
+	box.add_theme_constant_override("separation", 12)
 	ui.add_child(box)
 	var heading := Label.new()
 	heading.text = title
-	heading.add_theme_font_size_override("font_size", 72)
+	heading.add_theme_font_size_override("font_size", 68)
 	heading.add_theme_color_override("font_color", Color("ffb000"))
 	box.add_child(heading)
 	var style := StyleBoxFlat.new()
@@ -46,7 +47,7 @@ func _screen(title: String, rows: Array) -> void:
 		var button := Button.new()
 		button.text = row[0]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size = Vector2(680, 84)
+		button.custom_minimum_size = Vector2(680, 78)
 		button.add_theme_font_size_override("font_size", 34)
 		for state in ["normal", "hover", "pressed", "disabled"]:
 			button.add_theme_stylebox_override(state, style)
@@ -72,7 +73,7 @@ func _cycle(key: String, screen: Callable) -> void:
 	screen.call()
 
 func show_settings() -> void:
-	_screen("Settings", [_option("steering", show_settings), _option("gearbox", show_settings),
+	_screen("Settings", [_option("graphics", show_settings), _option("steering", show_settings), _option("gearbox", show_settings),
 		_option("sensitivity", show_settings), _option("invert tilt", show_settings), ["Back", show_home]])
 
 func show_setup() -> void:
@@ -86,6 +87,9 @@ func start_ride() -> void:
 	ride.exit_requested.connect(end_ride)
 	add_child(ride)
 	ride.add_child(Traffic.new())
+	var graphics := Graphics.new()
+	graphics.level = settings["graphics"]
+	ride.add_child(graphics)
 
 func end_ride() -> void:
 	ride.queue_free()

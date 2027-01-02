@@ -2,7 +2,7 @@
 # Builds a debug APK on a GitHub runner and publishes it as a pre-release.
 # A failed build publishes the end of its log instead.
 cd "$(dirname "$0")/.."
-mkdir -p build
+mkdir -p build/shots
 
 main() {
   set -euo pipefail
@@ -37,14 +37,31 @@ main() {
   timeout 120 "$godot" --headless --path game --script res://smoke_test.gd
   "$godot" --headless --path game --export-debug Android "$PWD/build/MotoPlayer.apk"
   unzip -l build/MotoPlayer.apk | grep libmotoplayer
+
+  # Screenshots are extra: a failure here does not fail the build.
+  { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri &&
+    SHOTS="$PWD/build/shots" timeout 300 xvfb-run -a -s "-screen 0 1600x720x24" "$godot" --path game \
+      --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x720 --script res://shots.gd; } ||
+    echo "screenshots failed"
 }
 
 main 2>&1 | tee build/log.txt
 status=${PIPESTATUS[0]}
+shopt -s nullglob
 
 if [ "$status" = 0 ]; then
-  gh release create "test-$GITHUB_RUN_NUMBER" build/MotoPlayer.apk --target "$GITHUB_SHA" --prerelease \
-    --title "Test build $GITHUB_RUN_NUMBER" --notes "Debug APK for arm64 phones. Uninstall any earlier test build first."
+  notes="Debug APK for arm64 phones. Uninstall any earlier test build first.
+$(cat build/shots/stats.txt 2>/dev/null || grep -E 'ERROR|screenshots failed' build/log.txt | tail -20)"
+  gh release create "test-$GITHUB_RUN_NUMBER" build/MotoPlayer.apk build/shots/*.png --target "$GITHUB_SHA" --prerelease \
+    --title "Test build $GITHUB_RUN_NUMBER" --notes "$notes"
+  # Also keep the latest screenshots on their own branch for review.
+  if compgen -G "build/shots/*.png" > /dev/null; then
+    tmp=$(mktemp -d)
+    cp build/shots/*.png "$tmp"
+    git -C "$tmp" init -q && git -C "$tmp" add . &&
+      git -C "$tmp" -c user.name=ci -c user.email=ci@localhost commit -qm "Screenshots $GITHUB_RUN_NUMBER" &&
+      git -C "$tmp" push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:shots || true
+  fi
 else
   tail -c 8000 build/log.txt > build/tail.txt
   gh release create "failed-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --prerelease \
