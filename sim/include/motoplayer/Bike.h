@@ -1,4 +1,6 @@
 #pragma once
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 namespace motoplayer {
@@ -35,6 +37,21 @@ public:
     bool shiftDown();  // refused if it would over-rev
     bool recover();    // only once a crashed bike has stopped
     const State& state() const { return s_; }
+
+    // Barriers of a straight road along +x, with gentle steering assistance.
+    void keepOnRoad(double halfWidthM, double dt) {
+        if (!s_.crashed) {
+            s_.heading = std::clamp(s_.heading, -0.35, 0.35);
+            if (std::fabs(s_.lean) < 0.02) s_.heading -= s_.heading * std::min(1.0, 3 * dt);
+        }
+        if (std::fabs(s_.y) <= halfWidthM) return;
+        const double closing = s_.speed * std::sin(s_.heading) * (s_.y > 0 ? 1 : -1);
+        s_.y = std::copysign(halfWidthM, s_.y);
+        if (closing <= 0) return;
+        if (closing > 5) s_.crashed = true;  // hard hit
+        s_.speed = std::max(0.0, s_.speed - closing);
+        s_.heading = 0;
+    }
 private:
     void substep(const Input& in, double dt, double grip);
     double wheelRpm(int gear) const;

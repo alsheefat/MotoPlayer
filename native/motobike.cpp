@@ -10,12 +10,17 @@ using namespace godot;
 class MotoBike : public RefCounted {
     GDCLASS(MotoBike, RefCounted)
     std::unique_ptr<motoplayer::Bike> bike;
+    bool automatic = true;
 
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("step", "throttle", "front", "rear", "lean", "dt", "grip"), &MotoBike::step);
         ClassDB::bind_method(D_METHOD("get_state"), &MotoBike::get_state);
         ClassDB::bind_method(D_METHOD("recover"), &MotoBike::recover);
+        ClassDB::bind_method(D_METHOD("set_automatic", "on"), &MotoBike::set_automatic);
+        ClassDB::bind_method(D_METHOD("shift_up"), &MotoBike::shift_up);
+        ClassDB::bind_method(D_METHOD("shift_down"), &MotoBike::shift_down);
+        ClassDB::bind_method(D_METHOD("keep_on_road", "half_width", "dt"), &MotoBike::keep_on_road);
     }
 
 public:
@@ -28,12 +33,17 @@ public:
     }
 
     void step(double throttle, double front, double rear, double lean, double dt, double grip) {
-        // Simple automatic gearbox.
-        if (bike->state().rpm > 7500) bike->shiftUp();
-        else if (bike->state().rpm < 3000) bike->shiftDown();
+        if (automatic) {
+            if (bike->state().rpm > 7500) bike->shiftUp();
+            else if (bike->state().rpm < 3000) bike->shiftDown();
+        }
         bike->step({throttle, front, rear, lean}, dt, {grip});
     }
 
+    void set_automatic(bool on) { automatic = on; }
+    void shift_up() { bike->shiftUp(); }
+    void shift_down() { bike->shiftDown(); }
+    void keep_on_road(double half_width, double dt) { bike->keepOnRoad(half_width, dt); }
     bool recover() { return bike->recover(); }
 
     Dictionary get_state() const {
