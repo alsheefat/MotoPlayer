@@ -2,9 +2,11 @@ extends Node
 # Menus. The ride itself is in ride.gd.
 
 const Ride = preload("res://ride.gd")
+const Traffic = preload("res://traffic.gd")
 const OPTIONS := {"steering": ["Tilt", "Touch"], "gearbox": ["Automatic", "Manual"],
-	"sensitivity": ["Low", "Medium", "High"], "invert tilt": ["No", "Yes"], "road": ["Dry", "Wet", "Snow"]}
-var settings := {"steering": 0, "gearbox": 0, "sensitivity": 1, "invert tilt": 0, "road": 0}
+	"sensitivity": ["Low", "Medium", "High"], "invert tilt": ["No", "Yes"], "road": ["Dry", "Wet", "Snow"],
+	"traffic": ["Off", "Low", "Medium", "High"]}
+var settings := {"steering": 0, "gearbox": 0, "sensitivity": 1, "invert tilt": 0, "road": 0, "traffic": 2}
 var ui := CanvasLayer.new()
 var ride: Node3D
 
@@ -74,14 +76,16 @@ func show_settings() -> void:
 		_option("sensitivity", show_settings), _option("invert tilt", show_settings), ["Back", show_home]])
 
 func show_setup() -> void:
-	_screen("Free ride", [_option("road", show_setup), ["Start ride", start_ride], ["Back", show_home]])
+	_screen("Free ride", [_option("road", show_setup), _option("traffic", show_setup), ["Start ride", start_ride], ["Back", show_home]])
 
 func start_ride() -> void:
 	_clear()
 	ride = Ride.new()
 	ride.settings = settings.duplicate()
+	ride.bike.set_traffic([0, 8, 16, 28][settings["traffic"]], randi())
 	ride.exit_requested.connect(end_ride)
 	add_child(ride)
+	ride.add_child(Traffic.new())
 
 func end_ride() -> void:
 	ride.queue_free()

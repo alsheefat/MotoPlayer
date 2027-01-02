@@ -52,6 +52,15 @@ public:
         s_.speed = std::max(0.0, s_.speed - closing);
         s_.heading = 0;
     }
+
+    // Result of touching another vehicle.
+    void collide(double speed, double x, double y, bool crash) {
+        s_.speed = std::max(0.0, speed);
+        s_.x = x;
+        s_.y = y;
+        s_.heading = 0;
+        s_.crashed = s_.crashed || crash;
+    }
 private:
     void substep(const Input& in, double dt, double grip);
     double wheelRpm(int gear) const;

@@ -2,14 +2,17 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
 #include <memory>
 #include "motoplayer/Bike.h"
+#include "motoplayer/Traffic.h"
 
 using namespace godot;
 
 class MotoBike : public RefCounted {
     GDCLASS(MotoBike, RefCounted)
     std::unique_ptr<motoplayer::Bike> bike;
+    std::unique_ptr<motoplayer::Traffic> traffic;
     bool automatic = true;
 
 protected:
@@ -21,6 +24,9 @@ protected:
         ClassDB::bind_method(D_METHOD("shift_up"), &MotoBike::shift_up);
         ClassDB::bind_method(D_METHOD("shift_down"), &MotoBike::shift_down);
         ClassDB::bind_method(D_METHOD("keep_on_road", "half_width", "dt"), &MotoBike::keep_on_road);
+        ClassDB::bind_method(D_METHOD("set_traffic", "count", "seed"), &MotoBike::set_traffic);
+        ClassDB::bind_method(D_METHOD("step_traffic", "dt"), &MotoBike::step_traffic);
+        ClassDB::bind_method(D_METHOD("get_traffic"), &MotoBike::get_traffic);
     }
 
 public:
@@ -45,6 +51,29 @@ public:
     void shift_down() { bike->shiftDown(); }
     void keep_on_road(double half_width, double dt) { bike->keepOnRoad(half_width, dt); }
     bool recover() { return bike->recover(); }
+
+    void set_traffic(int64_t count, int64_t seed) {
+        traffic = std::make_unique<motoplayer::Traffic>(static_cast<int>(count), static_cast<uint32_t>(seed));
+    }
+
+    bool step_traffic(double dt) {
+        if (!traffic) return false;
+        traffic->step(dt, bike->state());
+        return traffic->collide(*bike);
+    }
+
+    // x, y, speed, truck for each vehicle.
+    PackedFloat32Array get_traffic() const {
+        PackedFloat32Array data;
+        if (!traffic) return data;
+        for (const motoplayer::Car &c : traffic->cars()) {
+            data.push_back(c.x);
+            data.push_back(c.y);
+            data.push_back(c.speed);
+            data.push_back(c.truck ? 1 : 0);
+        }
+        return data;
+    }
 
     Dictionary get_state() const {
         const motoplayer::State &s = bike->state();
