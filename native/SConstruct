@@ -1,3 +1,8 @@
+import subprocess, sys
+
+# The motorcycle models are generated from code before Godot imports the project.
+subprocess.check_call([sys.executable, "../tools/make_bikes.py"])
+
 env = SConscript("godot-cpp/SConstruct", {"api_version": "4.7"})
 env.Append(CPPPATH=["../sim/include"])
 library = env.SharedLibrary(
